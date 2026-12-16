@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use Plotlark, please cite it as below."
+title: "Plotlark"
+version: 0.6.0
+type: software
+license: Apache-2.0
+authors:
+  - family-names: "Sangolgi"
+    given-names: "S S"
+repository-code: "https://github.com/sangolgisamarth/plotlark"
+url: "https://sangolgisamarth.github.io/"

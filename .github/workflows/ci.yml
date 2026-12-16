@@ -1,0 +1,48 @@
+name: ci
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"          # weekly, so newly published advisories are caught without a commit
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      MPLBACKEND: Agg          # headless plotting on every OS
+      PYTHONUTF8: "1"          # same text encoding on Windows as on Linux/macOS
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: npm install --no-save jsdom
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ".[all]" pip-audit
+      # Fails the build when a resolved dependency has a known vulnerability (PyPI advisory data).
+      # plotlark itself is excluded: it is not published yet, so it cannot be looked up.
+      - run: pip freeze | grep -iv "^plotlark" > audit-requirements.txt
+      - run: pip-audit --strict --no-deps --disable-pip -r audit-requirements.txt
